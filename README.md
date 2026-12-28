@@ -62,7 +62,7 @@ The demo at 1280 x 720, milliseconds from one picture to the next, the middle va
 
 | | Temple | Sword |
 |---|---:|---:|
-| Mac mini, Apple M1 | 17.9 to 18.2 | 16.7 |
+| Mac mini, Apple M1 | 17.9 to 18.5 | 16.7 |
 | Windows PC, Intel HD 630 (built into the processor) | 50 to 81 | 44 to 73 |
 | Edge on that PC, fewer pieces | 20 | 43 |
 

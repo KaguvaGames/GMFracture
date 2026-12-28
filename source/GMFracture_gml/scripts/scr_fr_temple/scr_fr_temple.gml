@@ -31,6 +31,7 @@ function DemoTemplePage(_auto = false) constructor
     auto = _auto;
     time = 0;
     turn = 0;
+    updates = 0;
     slow = 0;
     ms = 0;
     cut_ms = 0;
@@ -225,7 +226,7 @@ function DemoTemplePage(_auto = false) constructor
         }
         var _b = jolt_body_create_def(world, { shape: _shape, x: _x, y: _y, z: _z, slot: TEMPLE_PIECES + _free, friction: 0.7 });
         jolt_body_set_turn(_b, random_range(-14, 14), random_range(-14, 14), 0);
-        chunks[_free] = { body: _b, list: _list, shape: _shape, vz: 0, v: [0, 0, 0], age: 0, size: _w, object: _o };
+        chunks[_free] = { body: _b, list: _list, shape: _shape, vz: 0, v: [0, 0, 0], age: 0, size: _w, object: _o, made: updates };
     };
     static split_chunk = function(_i)
     {
@@ -342,13 +343,14 @@ function DemoTemplePage(_auto = false) constructor
             }
         }
         var _began = get_timer();
+        updates++;
         jolt_world_update(world, _dt);
         jolt_world_write_matrices(world, places, 0, 0, false);
         // pieces of chunks, and chunks that hit something
         for (var _i = 0; _i < TEMPLE_CHUNKS; _i++)
         {
             var _k = chunks[_i];
-            if (_k == undefined) continue;
+            if (_k == undefined || _k.made == updates) continue; // made after the matrices were written: it has none yet
             _k.age += _dt;
             var _v = demo_array(jolt_body_get_velocity(_k.body)), _jump = point_distance_3d(_v[0], _v[1], _v[2] + 9.81 * _dt, _k.v[0], _k.v[1], _k.v[2]);
             if (_k.age > 0.15 && _jump > 2.2 || (_k.age > 1 && !jolt_body_get(_k.body, JoltBodyParam.Awake)))
@@ -360,7 +362,8 @@ function DemoTemplePage(_auto = false) constructor
             }
             _k.v = _v;
             var _m = jolt_matrix(places, TEMPLE_PIECES + _i);
-            buffer_copy(places, (TEMPLE_PIECES + _i) * 64, 48, spare, 0);
+            // not with buffer_copy from places: it copies nothing that only an extension has written, and the pieces would be invisible
+            for (var _n = 0; _n < 12; _n++) buffer_poke(spare, _n * 4, buffer_f32, _m[_n]);
             for (var _n = 0; _n < array_length(_k.list); _n++)
             {
                 var _l = _k.list[_n], _at = _l[0] * 64;
