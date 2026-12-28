@@ -1,0 +1,10 @@
+# build trees
+**/source/out/
+**/source/build/
+output/
+# binaries built by CMake into the extension folder
+source/GMFracture_gml/extensions/GMFracture/*.pdb
+source/GMFracture_gml/extensions/GMFracture/*.lib
+source/GMFracture_gml/extensions/GMFracture/*.exp
+.DS_Store
+_work/

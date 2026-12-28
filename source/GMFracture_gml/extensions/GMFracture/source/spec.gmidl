@@ -1,0 +1,160 @@
+[gml_api]
+module GMFracture;
+
+// GMFracture: breaks and cuts 3D models while the game runs. The pieces are closed, with new faces inside, and fit together exactly.
+//
+// A model is a number (a handle): a closed solid made of triangles. A piece is a model too, so that it can be broken again. Most games
+// use the script GMFracture_Tools: fracture_model_from_buffer, fracture_model_break, fracture_model_to_vbuff, and FractureObject.
+
+[global, bind = typed_gml]
+enum FractureError : int32
+{
+    Ok = 0,
+    InvalidHandle = -1,   // no such model (any more)
+    InvalidArgument = -2,
+    OutOfMemory = -3,
+    BufferTooSmall = -4,
+    InvalidData = -5      // not a file of pieces
+}
+
+[global, bind = typed_gml]
+enum FracturePattern : int32
+{
+    Even = 0,     // pieces of about the same size everywhere: stone
+    Impact = 1,   // small pieces at a point, larger ones away from it: what a ball does
+    Glass = 2,    // rings and rays around a point
+    Bricks = 3    // rows of bricks along the longest side
+}
+
+[global, bind = typed_gml]
+enum FracturePart : int32
+{
+    All = 0,
+    Outside = 1,  // the surface that the model had
+    Inside = 2    // the faces of cuts: to give them a texture or shader of their own
+}
+
+// fracture_model_get_info
+[global]
+class `[[FractureInfo]]` prototype Object
+{
+    [field] property triangles : real { get; set; }
+    [field] property inside : real { get; set; }        // how many of them are faces of cuts
+    [field] property volume : real { get; set; }
+    [field] property area : real { get; set; }
+    [field] property area_inside : real { get; set; }
+    [field] property closed : bool { get; set; }        // every edge has two sides. Only closed models can be cut without holes
+    [field, type_hint = `real[]`]
+    property center : gmval { get; set; }               // [x, y, z] the centre of gravity
+    [field, type_hint = `real[]`]
+    property bounds : gmval { get; set; }               // [x1, y1, z1, x2, y2, z2]
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// General
+// ---------------------------------------------------------------------------------------------------------------------
+
+// "GMFracture 1.0.0"
+[global, bind = typed_gml]
+function fracture_get_version() : string;
+
+// Always true, except on HTML5 for a moment when the game starts, in browsers that load the WebAssembly part late
+[global, bind = typed_gml]
+function fracture_is_ready() : bool;
+
+// FractureError of the last call (Ok when it worked)
+[global, bind = typed_gml]
+function fracture_last_error_code() : int32;
+
+// Message of the last call that failed ("" after a call that worked)
+[global, bind = typed_gml]
+function fracture_last_error() : string;
+
+// How many models exist: to find those that were never destroyed
+[global, bind = typed_gml]
+function fracture_get_model_count() : int32;
+
+// Destroys all models, and stops work in the background. Also runs by itself when the game ends
+[global, finish_fn, bind = typed_gml]
+function fracture_shutdown() : unit;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Models (making, breaking, loading and saving them is in GMFracture_Tools)
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global, bind = typed_gml]
+function fracture_model_exists(model : real) : bool;
+
+[global, bind = typed_gml]
+function fracture_model_destroy(model : real) : int32;
+
+// Returns the copy, or a negative FractureError
+[global, bind = typed_gml]
+function fracture_model_copy(model : real) : real;
+
+[global, bind = typed_gml, type_hint = `FractureInfo?`]
+function fracture_model_get_info(model : real) : gmval;
+
+// Moves, turns, mirrors and scales the model itself, with a matrix of matrix_build
+[global, bind = typed_gml]
+function fracture_model_transform(model : real, [type_hint = `real[]`] matrix : gmval) : int32;
+
+// The look of the faces that cuts will make: a colour, and how many times a texture repeats in one unit of length. Pieces keep it
+[global, bind = typed_gml]
+function fracture_model_set_inside(model : real, colour : real, texture : real) : int32;
+
+// Is the point inside the solid?
+[global, bind = typed_gml]
+function fracture_model_contains(model : real, x : real, y : real, z : real) : bool;
+
+// Cuts along the plane through x, y, z that looks to nx, ny, nz. Returns [front, back]: two new models, 0 for a side with nothing. The model
+// itself stays. [] after an error
+[global, bind = typed_gml, type_hint = `real[]`]
+function fracture_model_slice(model : real, x : real, y : real, z : real, nx : real, ny : real, nz : real) : gmval;
+
+// The parts that do not touch each other, as new models. A cut through a horseshoe leaves 2 of them on one side. The model itself stays
+[global, bind = typed_gml, type_hint = `real[]`]
+function fracture_model_separate(model : real) : gmval;
+
+// Which pieces of the same break touch this one: [index, area, index, area...]. index: in the array that fracture_model_break returned
+[global, bind = typed_gml, type_hint = `real[]`]
+function fracture_model_get_neighbours(model : real) : gmval;
+
+// Bytes that fracture_model_write needs: 36 for each corner, 3 corners for each triangle
+[global, bind = typed_gml]
+function fracture_model_get_size(model : real, part : real) : real;
+
+// Writes the triangles as fracture_vertex_format wants them: place, normal, colour, texture. x, y, z: the point that becomes 0, 0, 0, for example the
+// centre of gravity
+[global, bind = typed_gml]
+function fracture_model_write(model : real, part : real, x : real, y : real, z : real, [type_hint = buffer] destination : gmval, offset : real) : int32;
+
+// Writes at most `most` corners (4 to 256) that span nearly the same room, 3 buffer_f32 each: for the convex shape of a physics engine.
+// Returns how many
+[global, bind = typed_gml]
+function fracture_model_write_hull(model : real, most : real, x : real, y : real, z : real, [type_hint = buffer] destination : gmval, offset : real) : real;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// For GMFracture_Tools
+// ---------------------------------------------------------------------------------------------------------------------
+
+// layout: [bytes of a corner, place, normal, colour, texture]: where they are in a corner, -1 = not there
+[global, bind = typed_gml]
+function __fracture_model_create([type_hint = buffer] buffer : gmval, offset : real, count : real, [type_hint = `real[]`] layout : gmval) : real;
+
+// options: [pattern, count, seed, x, y, z, nx, ny, nz, radius, split], or [-1, split, x, y, z, x, y, z...] with points of the game
+[global, bind = typed_gml, type_hint = `real[]`]
+function __fracture_model_break(model : real, [type_hint = `real[]`] options : gmval) : gmval;
+// Returns a job. callback(job, code): then __fracture_job_take gives the pieces
+[global, bind = typed_gml]
+function __fracture_model_break_async(model : real, [type_hint = `real[]`] options : gmval, callback : func) : real;
+[global, bind = typed_gml, type_hint = `real[]`]
+function __fracture_job_take(job : real) : gmval;
+
+// Prepares a file and returns its size in bytes. __fracture_held_read copies it and forgets it
+[global, bind = typed_gml]
+function __fracture_hold_file([type_hint = `real[]`] models : gmval) : real;
+[global, bind = typed_gml]
+function __fracture_held_read([type_hint = buffer] destination : gmval, offset : real) : int32;
+[global, bind = typed_gml, type_hint = `real[]`]
+function __fracture_read_file([type_hint = buffer] buffer : gmval, offset : real, size : real) : gmval;
