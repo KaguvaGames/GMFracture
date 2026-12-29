@@ -1,4 +1,4 @@
-Only for the demo, which uses GMJolt by Kaguva Games.
+Only for the demo, which uses GMJolt by Kaguva.
 It contains Jolt Physics 5.7.0 (https://github.com/jrouwe/JoltPhysics), distributed under the MIT licence:
 
 Copyright 2021 Jorrit Rouwe
