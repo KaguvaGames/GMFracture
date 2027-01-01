@@ -7,7 +7,7 @@
  */
 var GMFracture_wasm = (function () {
     'use strict';
-    var RET = 1024; // bytes copied back for a returned struct: more than the largest one
+    var RET = 8192; // bytes copied back for a returned struct or array: as many as GameMaker's buffer for them has
     var E = null, u8 = null, dv = null, error = '';
     var events = 0, eventsSize = 0;
     var args = 0, argsSize = 0, ret = 0, texts = [];

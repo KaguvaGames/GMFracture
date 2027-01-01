@@ -74,12 +74,12 @@ The demo tests itself: volumes and closed edges after breaks and cuts, neighbour
 
 | Platform | Checks passed | Failed | Where |
 |---|---:|---:|---|
-| Windows x64 | 158 | 0 | a real PC |
+| Windows x64 | 158 | 0 | a real PC (2027-01-01) |
 | macOS arm64 | 158 | 0 | a real Mac |
-| Linux x64 | 158 | 0 | Ubuntu in a virtual machine |
+| Linux x64 | 158 | 0 | Ubuntu in a virtual machine (2027-01-01) |
 | Android arm64 | 158 | 0 | the emulator |
 | iOS | 158 | 0 | the simulator |
-| HTML5 | 158 | 0 | Edge, with a graphics card |
+| HTML5 | 158 | 0 | Edge, with a graphics card (2027-01-01) |
 
 - **The C++ alone:** 5,214 checks on macOS and Linux, also with the address and undefined behaviour sanitizers. After 400 cuts of each of 6 models, the pieces' volumes add up to the whole within 0.000003%.
 
@@ -117,10 +117,15 @@ We found no GameMaker extension that breaks 3D models, in web searches of Decemb
 [source/GMFracture_gml/GMFracture.yyp](source/GMFracture_gml/GMFracture.yyp)
 
 - **The temple:** click to throw iron balls at marble columns and an urn.
+- **The guardian:** a giant statue that bursts, or is cut in two.
+- **The stained glass window:** throw balls at it; the coloured light follows each piece that is still there.
+- **The castle:** break the wall, then the foot of the tower.
+- **The vase:** it breaks, and comes together again with seams of gold.
+- **The geode:** it splits, and its pieces break again.
 - **The sword:** draw a line, and all the fruit under it is cut.
 - **The self-test.**
 
-All models are made in code, and all materials are drawn by a shader: there are no model or picture files. The physics is GMJolt, which is in the project.
+The models are made in code, except the statue (`guardian.bin`, written by `tools/make_guardian.py`). All materials are drawn by shaders: there are no picture files. The physics is GMJolt, which is in the project.
 
 ## Support
 

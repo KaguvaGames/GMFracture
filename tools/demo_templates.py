@@ -172,7 +172,7 @@ def project_yy(name, resources, rooms, files=()):
                ("Rooms", "folders/Demo/Rooms.yy"), ("Scripts", "folders/Demo/Scripts.yy"), ("Shaders", "folders/Demo/Shaders.yy")]
     text = T_PROJECT.replace('@PROJECT', name) % (
         '\n'.join('    {"$GMFolder":"","%%Name":"%s","folderPath":"%s","name":"%s","resourceType":"GMFolder","resourceVersion":"2.0",},' % (n, p, n) for n, p in folders),
-        '\n'.join('    {"$GMIncludedFile":"","%%Name":"%s","CopyToMask":-1,"filePath":"datafiles/%s","name":"%s","resourceType":"GMIncludedFile","resourceVersion":"2.0",},' % (f, d, f) for d, f in files),
+        '\n'.join('    {"$GMIncludedFile":"","%%Name":"%s","CopyToMask":-1,"filePath":"%s","name":"%s","resourceType":"GMIncludedFile","resourceVersion":"2.0",},' % (f, ('datafiles/' + d).rstrip('/'), f) for d, f in files),
         '\n'.join('    {"id":{"name":"%s","path":"%s",},},' % r for r in resources),
         '\n'.join('    {"roomId":{"name":"%s","path":"rooms/%s/%s.yy",},},' % (r, r, r) for r in rooms))
     return text

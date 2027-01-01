@@ -31,10 +31,12 @@ function sword_fruit(_kind)
     return _m;
 }
 
-function DemoSwordPage(_auto = false) constructor
+/// _thrown: the film of fruit in the air
+function DemoSwordPage(_auto = false, _thrown = false) constructor
 {
     title = "The sword";
     auto = _auto;
+    thrown = _thrown;
     time = 0;
     turn = 0;
     slow = 0;
@@ -79,6 +81,17 @@ function DemoSwordPage(_auto = false) constructor
 // the film: seconds, a place in the world, the angle of the line in the picture, and half its length
         events = [[0.8, -3.1, 0.2, 1.1, 84, 0.24], [2.2, 1.75, 0.6, 1.0, 97, 0.22], [3.2, -0.35, -0.7, 0.9, 100, 0.2], [4.2, 4.6, 0.9, 1.1, 78, 0.24], [5.4, -5.6, -1.1, 1.0, 92, 0.2], [6.3, 3.1, -1.7, 0.9, 82, 0.2],
             [7.5, 0, 0, 0.8, 4, 0.75], [8.7, -3.3, -0.2, 0.7, 40, 0.3], [9.2, 3.4, -0.4, 0.7, 140, 0.34], [9.7, 0, -0.4, 0.8, 70, 0.3], [10.2, 0, -0.5, 0.6, 172, 0.75]];
+        throws = [];
+        if (thrown)
+        {
+            while (array_length(items) > 0) remove_item(0);
+            // the film of fruit in the air: seconds, fruit, x, how fast up and to the side. Then the cuts: the fruit that is nearest to x, and an angle
+            throws = [[0, Look.Melon, -2.6, 10.2, 1.0], [0, Look.Orange, 1.6, 10.9, 0.3], [1.5, Look.Coconut, 3.2, 10.7, -0.9], [1.7, Look.Orange, -3.4, 11.0, 0.8], [1.8, Look.Melon, 0.4, 11.0, 0.2], [3.5, Look.Melon, 3.4, 10.9, -1.0], [3.6, Look.Coconut, -3.0, 11.0, 0.6], [3.7, Look.Orange, 0, 11.6, 0.3], [3.9, Look.Orange, -4.6, 10.3, 0.8], [4.0, Look.Orange, 4.6, 10.5, -0.3]];
+            events = [];
+            air = [[0.72, -2, 62, 0.30], [0.92, 2, 128, 0.26], [1.10, -2, 8, 0.34], [1.28, 1.5, 24, 0.5], [2.35, 2.8, 70, 0.26], [2.55, 0.5, 118, 0.3], [2.70, -3, 52, 0.28], [2.90, 0, 6, 0.75], [4.35, 3, 105, 0.3], [4.50, -2.6, 64, 0.3], [4.65, 0, 90, 0.28], [4.80, 0, 176, 0.8], [5.0, -3.5, 30, 0.5], [5.15, 3, 150, 0.5]];
+            repeat (38) step(1 / 60); // it begins with fruit in the air
+            turn = 0;
+        }
     };
     /// A model that lies around `_at`, with these angles. The model stays where it was made: only its body moves
     static add_item = function(_model, _kind, _at, _angles, _v, _turn, _from = undefined)
@@ -169,7 +182,31 @@ function DemoSwordPage(_auto = false) constructor
         turn += _dt;
         flash = max(0, flash - _dt * 3.2);
         slow = max(0, slow - _dt);
-        if (auto || obj_fr_app.autotest)
+        if (thrown)
+        {
+            while (array_length(throws) > 0 && time >= throws[0][0])
+            {
+                var _f = throws[0];
+                array_delete(throws, 0, 1);
+                throw_one(_f[1], _f[2], _f[3], _f[4]);
+            }
+            while (array_length(air) > 0 && time >= air[0][0])
+            {
+                var _e = air[0], _near = undefined, _best = 999;
+                array_delete(air, 0, 1);
+                for (var _i = 0; _i < array_length(items); _i++)
+                {
+                    var _p = jolt_body_get_transform(items[_i].body), _l = abs(_p.x - _e[1]) - items[_i].size;
+                    if (_p.z < 2.6 || _l >= _best) continue;
+                    _best = _l;
+                    _near = _p;
+                }
+                if (_near == undefined) continue;
+                var _p = stage.project(_near.x, _near.y, _near.z), _dx = dcos(_e[2]) * _e[3] * DEMO_H / DEMO_W, _dy = -dsin(_e[2]) * _e[3];
+                swing(_p[0] - _dx, _p[1] - _dy, _p[0] + _dx, _p[1] + _dy);
+            }
+        }
+        else if (auto || obj_fr_app.autotest)
         {
             while (array_length(events) > 0 && turn >= events[0][0])
             {
@@ -189,6 +226,7 @@ function DemoSwordPage(_auto = false) constructor
                 from = undefined;
             }
             if (keyboard_check_pressed(ord("R"))) again();
+            if (keyboard_check_pressed(ord("T"))) throw_fruit();
         }
         _dt *= slow > 0 ? 0.45 : 1;
         time += _dt;
@@ -196,10 +234,25 @@ function DemoSwordPage(_auto = false) constructor
         jolt_world_write_matrices(world, places, 0, 0, true);
         for (var _i = array_length(items) - 1; _i >= 0; _i--) if (buffer_peek(places, items[_i].slot * 64 + 56, buffer_f32) < -8) remove_item(_i);
         stage.step_dust(_dt);
-        if (auto)
+        if (thrown)
+        {
+            stage.eye = [-1.2 + turn * 0.22, -14.5, 3.0 + turn * 0.05];
+            stage.to = [0, 0, 5.0 - turn * 0.10];
+            stage.fov = 37;
+        }
+        else if (auto)
         {
             stage.eye = [1.6 - turn * 0.24, -13.2 + turn * 0.13, 7 + turn * 0.12];
         }
+    };
+    /// New fruit from below the picture into the air
+    static throw_one = function(_kind, _x, _up, _side)
+    {
+        return add_item(sword_fruit(_kind), _kind, [_x, -0.4 + random_range(-0.5, 0.5), 1.3], [random_range(-30, 30), random_range(-30, 30), random_range(-40, 40)], [_side, 0, _up], [random_range(-90, 90), random_range(-60, 60), random_range(-90, 90)]);
+    };
+    static throw_fruit = function()
+    {
+        repeat (3) throw_one(choose(Look.Melon, Look.Orange, Look.Coconut), random_range(-4, 4), random_range(10.5, 12.5), random_range(-0.6, 0.6));
     };
     static draw_all = function()
     {
@@ -214,7 +267,7 @@ function DemoSwordPage(_auto = false) constructor
     static scene = function()
     {
         if (world == undefined) return;
-        stage.draw(method(self, draw_all), 0, 0, 1);
+        stage.draw(method(self, draw_all), 0, 0, thrown ? 4 : 1);
         // the blade
         var _w = surface_get_width(application_surface), _h = surface_get_height(application_surface), _l = from != undefined ? [from[0], from[1], device_mouse_x_to_gui(0) / DEMO_W, device_mouse_y_to_gui(0) / DEMO_H] : line, _s = from != undefined ? 0.5 : flash;
         if (_s <= 0) return;
@@ -238,8 +291,9 @@ function DemoSwordPage(_auto = false) constructor
     {
         demo_strip();
         demo_text(24, 646, $"{array_length(items)} pieces after {cuts} cuts. The last one took {string_format(cut_ms, 0, 1)} ms. {fps} fps", c_white, 22);
-        demo_text(24, 678, "Hold the button and draw a line: cut    R: new fruit", #ffe9cc, 22);
+        demo_text(24, 678, "Hold the button and draw a line: cut    T: throw fruit into the air    R: new fruit", #ffe9cc, 22);
         if (demo_button(DEMO_W - 150, 8, 138, 50, "Again")) again();
+        if (demo_button(DEMO_W - 300, 8, 138, 50, "Throw")) throw_fruit();
     };
     static again = function()
     {

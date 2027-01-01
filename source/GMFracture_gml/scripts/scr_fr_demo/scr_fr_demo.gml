@@ -285,11 +285,12 @@ function DemoStage(_shadow_radius) constructor
 }
 
 /// A physics shape for a piece, around its centre of gravity
-function demo_hull(_model, _center, _most = 24)
+function demo_hull(_model, _center, _most = 24, _scale = 1)
 {
     static _b = buffer_create(256 * 12, buffer_fixed, 4);
     var _n = fracture_model_write_hull(_model, _most, _center[0], _center[1], _center[2], _b, 0);
     if (_n < 4) return -1;
+    if (_scale != 1) for (var _i = 0; _i < _n * 12; _i += 4) buffer_poke(_b, _i, buffer_f32, buffer_peek(_b, _i, buffer_f32) * _scale);
     return jolt_shape_create_hull(_b, 0, 12, _n);
 }
 

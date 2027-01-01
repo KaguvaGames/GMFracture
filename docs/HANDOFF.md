@@ -25,7 +25,7 @@
 | HTML5 | `tools/web/build_wasm.sh`, `tools/web/run_web.sh` |
 | The C++ alone | `tests/run.sh [files to read]`, `SAN=1` with sanitizers |
 
-`tools/gen_demo_yy.py` writes the demo's resource files. `GMFRACTURE_SHOW=1` (temple) or `2` (sword) makes the pictures of the films, 14 seconds at 30 a second, into the folder `show`; on the Mac `tools/mac/fr_show_mac.sh 1`.
+`tools/gen_demo_yy.py` writes the demo's resource files. `GMFRACTURE_SHOW=<name>` (temple, sword, throw, burst, cut, window, castle, geode or vase) makes the pictures of a film, 60 a second for `GMFRACTURE_SECONDS`, into the folder `fracture_show`; on the Mac `tools/mac/fr_show_mac.sh temple`. `tools/make_guardian.py` makes the statue (`guardian.bin`).
 
 ## Traps
 

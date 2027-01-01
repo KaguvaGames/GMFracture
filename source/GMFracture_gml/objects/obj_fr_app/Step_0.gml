@@ -13,7 +13,7 @@ if (show)
 {
     page.step(1 / 60);
     frames++;
-    if (frames > 60 * 14) game_end();
+    if (frames > show_seconds * 60) game_end();
     exit;
 }
 if (autotest && page != undefined && variable_struct_exists(page, "speed") && probe == 0) surface_resize(application_surface, 160, 90);
@@ -39,7 +39,8 @@ if (turn < 0)
     exit;
 }
 var _name = order[turn];
-if ((_name == "tests" && !global.fr_state.done) || ((_name == "temple" || _name == "sword") && page.time < (_name == "temple" ? 9 : 5) && current_time - page.opened < 60000)) // simulators without a graphics card are very slow
+var _scene = page != undefined && variable_struct_exists(page, "speed"), _until = _name == "temple" ? 9 : 5;
+if ((_name == "tests" && !global.fr_state.done) || (_scene && page.time < _until && current_time - page.opened < 60000)) // simulators without a graphics card are very slow
 {
     frames = 0;
     exit;
@@ -47,7 +48,7 @@ if ((_name == "tests" && !global.fr_state.done) || ((_name == "temple" || _name 
 if (frames == 10) shot = _name;
 if (frames < (os_browser == browser_not_a_browser ? 13 : 60)) exit; // in a browser the picture is taken from outside, a little later
 frames = 0;
-if ((_name == "temple" || _name == "sword") && array_length(page.speed) > 0)
+if (_scene && array_length(page.speed) > 0)
 {
     array_sort(page.speed, true);
     var _n = array_length(page.speed), _info = os_get_info(), _card = "";
